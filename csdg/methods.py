@@ -1,14 +1,14 @@
 
 import numpy as np
-from .utils import bounds_violated, delta_q, jump_delta, jump_possible
+from .utils import bounds_violated, delta_q, jump_delta, jump_possible, moments
 
-def unintelligent_randomized_nudger(
-        X: np.ndarray, flexible_indices: np.ndarray, flexible_indices_size: int, q: float, 
-        p_opt: float, q_target: float, q_tol: float, bounds: np.ndarray, iteration: int, 
+def unintelligent_sequential_nudger(
+        X: np.ndarray, flexible_indices: np.ndarray, p_opt: float, 
+        q_target: float, q_tol: float, bounds: np.ndarray, 
         max_iter: int, rng: np.random.Generator
     ) -> np.ndarray:
     """
-    Perform an unintelligent randomized nudging process to adjust dataset values.
+    Perform an unintelligent sequential nudging process to adjust dataset values.
 
     Parameters
     ----------
@@ -16,20 +16,14 @@ def unintelligent_randomized_nudger(
         The dataset to be adjusted.
     flexible_indices : np.ndarray
         Indices of the dataset that can be modified.
-    flexible_indices_size : int
-        Size of the flexible indices.
-    q : float
-        Current q value of the dataset.
     p_opt : float
-        Optimal perturbation value.
+        Optimal sum of the values in X (Constant).
     q_target : float
         Target q value to achieve.
     q_tol : float
         Tolerance for the q value.
     bounds : np.ndarray
         Bounds of the dataset.
-    iteration : int
-        Current iteration count.
     max_iter : int
         Maximum number of iterations to perform.
     rng : np.random.Generator
@@ -41,6 +35,13 @@ def unintelligent_randomized_nudger(
         The adjusted dataset after the nudging process.
     """
     
+    # Keeps record of the iterations
+    iteration: int = 0
+    flexible_indices_size: int = len(flexible_indices)
+
+    # Current q value of the dataset.
+    q: float = moments(X, degree=2)[0]
+
     index: int = 0
 
     while np.abs(q - q_target) > q_tol and iteration < max_iter:
@@ -48,7 +49,7 @@ def unintelligent_randomized_nudger(
         # Getting a random delta between [-a/2, a/2]
         delta: float = rng.uniform(-p_opt, p_opt)
 
-        # i & j are selected sequentially and are wrapped when all indices are access
+        # i & j are selected sequentially and are wrapped when all indices are exhausted
         i: int = flexible_indices[index]
         j: int = flexible_indices[(index + 1) % flexible_indices_size]
 
@@ -70,9 +71,9 @@ def unintelligent_randomized_nudger(
     return X
 
 def intelligent_randomized_nudger(
-        X: np.ndarray, flexible_indices: np.ndarray, flexible_indices_size: int,
-        a: float, q: float, p_opt: float, q_target: float, q_tol: float, 
-        bounds: np.ndarray, iteration: int, max_iter: int, rng: np.random.Generator
+        X: np.ndarray, flexible_indices: np.ndarray, a: float, 
+        p_opt: float, q_target: float, q_tol: float, bounds: np.ndarray, 
+        max_iter: int, rng: np.random.Generator,
     ) -> np.ndarray:
 
     """
@@ -86,10 +87,8 @@ def intelligent_randomized_nudger(
         Indices of the dataset that can be modified.
     a: float
         The minimum absolute distance of the bounds.
-    q : float
-        Current q value of the dataset.
     p_opt : float
-        Optimal perturbation value.
+        Optimal sum of the values in X (Constant).
     q_target : float
         Target q value to achieve.
     q_tol : float
@@ -98,8 +97,6 @@ def intelligent_randomized_nudger(
         Size of the subset of indices to consider for j.
     bounds : np.ndarray
         Bounds of the dataset.
-    iteration : int
-        Current iteration count.
     max_iter : int
         Maximum number of iterations to perform.
     rng : np.random.Generator
@@ -110,6 +107,13 @@ def intelligent_randomized_nudger(
     X : np.ndarray
         The adjusted dataset after the nudging process.
     """
+
+    # Keeps record of the iterations
+    iteration: int = 0
+    flexible_indices_size: int = len(flexible_indices)
+
+    # Current q value of the dataset.
+    q: float = moments(X, degree=2)[0]
 
     # The candidates for the other pair of the operations
     # 1% of the flexible_indices_size with a ceiling of 500 in the case for massive 'm'
@@ -143,17 +147,15 @@ def intelligent_randomized_nudger(
             # Checks if error is significantly close to the target for it to be consumed by the diff
             if jump_possible(a, error, diff):
 
-                # The logic before if successful performs some jump to the target
-
                 # Checking if values at i & j are even credible
                 # It makes sure that delta is a real number
                 delta_exists_for_pair, delta = jump_delta(error, diff, delta)
                 if delta_exists_for_pair:
 
-                    # Essentially the same logic as above
+                    # Perform the nudge operation
                     if not bounds_violated(bounds, X[i] + delta):
-                        if not bounds_violated(bounds, X[j] - delta):
-                            q += delta_q(X[i], X[j], delta)
+                        if not bounds_violated(bounds, float(X[j] - delta)):
+                            q += delta_q(X[i], float(X[j]), delta)
 
                             X[i] += delta
                             X[j] -= delta
@@ -172,8 +174,8 @@ def intelligent_randomized_nudger(
                 # First start by checking if adding delta to the point at i violates the bounds or not
                 if not bounds_violated(bounds, X[i] + delta):
                     # If it doesn't, check if the reverse operation is true for each jth position
-                    if not bounds_violated(bounds, X[j] - delta):
-                        q += delta_q(X[i], X[j], delta)
+                    if not bounds_violated(bounds, float(X[j] - delta)):
+                        q += delta_q(X[i], float(X[j]), delta)
 
                         X[i] += delta
                         X[j] -= delta
@@ -184,7 +186,6 @@ def intelligent_randomized_nudger(
                     # Exit this loop if the ith position does violate the bounds restriction.
                     break
                 
-
         # Track the iterations
         iteration += 1
 

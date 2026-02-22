@@ -5,7 +5,7 @@ from .methods import *
 
 def reconstruct(
         m: int, bounds: np.ndarray, modes: np.ndarray, 
-        random_state: int | None, max_iter: int = 1000,
+        random_state: int | None, max_iter: int
 ) -> np.ndarray:
     """
     Canonical CSDG algorithm skeleton.
@@ -49,21 +49,14 @@ def reconstruct(
 
     # The flexible indices, it is the positions were operations are performed
     flexible_indices = np.setdiff1d(np.arange(m), anchor_indices)
-    flexible_indices_size: int = len(flexible_indices)
 
     # Adjust values to fixed p optimal
-    X[flexible_indices] -= (np.sum(X) - p_opt) / flexible_indices_size
+    X[flexible_indices] -= (np.sum(X) - p_opt) / len(flexible_indices)
 
     # ------------------------------------------------------------------
-
-    # Calculate P and Q from X
-    p, q = moments(X)
     
     # Loop conditions
     q_target, q_tol = get_q_target_and_tol(m, a)
-
-    # Keeps record of the iterations
-    iteration: int = 0
 
     # Uses a hybrid approach of nudging the values to the target
     # Heuristically notice that:
@@ -72,22 +65,20 @@ def reconstruct(
     if (m+2) >= 650:
 
         # Intellgent Randomized Nudger
-        X = intelligent_randomized_nudger(X, flexible_indices, flexible_indices_size, 
-                                            a, q, p_opt, q_target, q_tol, bounds, 
-                                            iteration, max_iter, rng)
+        X = intelligent_randomized_nudger(X, flexible_indices, a, p_opt, q_target, 
+                                          q_tol, bounds, max_iter, rng)
 
     else:
         # Ordinary unintelligible randomized nudger
-        X = unintelligent_randomized_nudger(X, flexible_indices, flexible_indices_size, q,
-                                            p_opt, q_target, q_tol, bounds, iteration,
-                                            max_iter, rng)
+        X = unintelligent_sequential_nudger(X, flexible_indices, p_opt, q_target, 
+                                            q_tol, bounds, max_iter, rng)
 
 
     # --- Final Two Values Calculation ---
-    # Solving for last two values to obtain mean = 0 and std = 1
+    # Solving for last two values to obtain mean ~ 0 and std ~ 1
 
     # Re-evaluating the required variables
-    p, q = moments(X)
+    p, q = moments(X, degree=(1,2)) 
 
     # The values
     x, y = solution(m, p, q)
@@ -95,8 +86,7 @@ def reconstruct(
     # Final bounds check
     if bounds_violated(bounds, (x, y)):
         raise ValueError(
-            "Didn't converge to solution set, \
-            Final values x and y exceed bounds."
+            "Didn't converge to solution set, Final values; x and y exceed bounds."
         )
 
     # Return the final array containing the z-score values

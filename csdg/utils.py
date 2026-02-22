@@ -1,7 +1,10 @@
 
 import numpy as np
 
-def anchor_to_X(X: np.ndarray, m: int, modes: np.ndarray, bounds: np.ndarray, rng: np.random.Generator) -> tuple[np.ndarray, np.ndarray]:
+def anchor_to_X(
+        X: np.ndarray, m: int, modes: np.ndarray, 
+        bounds: np.ndarray, rng: np.random.Generator
+    ) -> tuple[np.ndarray, np.ndarray]:
     """
     Anchors the modes and bounds into the dataset X at random positions.
 
@@ -68,7 +71,7 @@ def get_q_target_and_tol(m: int, a: float) -> tuple[float, float]:
 
     return q_target, q_tol
 
-def bounds_violated(bounds: np.ndarray, vals: tuple[float, float] | float) -> bool:
+def bounds_violated(bounds: np.ndarray, vals: tuple[float,...] | float) -> bool:
     """
     This checks if the given values fall within the bounds or not.
 
@@ -76,7 +79,7 @@ def bounds_violated(bounds: np.ndarray, vals: tuple[float, float] | float) -> bo
     ----------
     bounds : np.ndarray
         The bounds of the dataset.
-    vals : tuple[float, float] | float
+    vals : tuple[float,...] | float
         The values to check against the bounds.
 
     Returns
@@ -85,8 +88,10 @@ def bounds_violated(bounds: np.ndarray, vals: tuple[float, float] | float) -> bo
         True if bounds are violated, False otherwise.
     """
     if isinstance(vals, tuple):
-        x1, x2 = vals
-        return not (bounds[0] < x1 < bounds[1]) and (bounds[0] < x2 < bounds[1])
+        violated: bool = True
+        for val in vals:
+            violated = violated and (bounds[0] < val < bounds[1])
+        return not violated
     else:
         return not (bounds[0] <= vals <= bounds[1])
 
@@ -119,9 +124,9 @@ def solution(m: float, p: float, q: float) -> tuple[float, float]:
     m : float
         The size of the dataset randomly reconstructed.
     p : float
-        The sum of the two values.
+        The sum of the reconstructed values.
     q : float
-        The sum of squares of the two values.
+        The sum of squares of the reconstructed values.
 
     Returns
     -------
@@ -134,43 +139,27 @@ def solution(m: float, p: float, q: float) -> tuple[float, float]:
     y: float = -(x + p)
 
     return (x, y)
-    """
-    Check if the solved values violate the given bounds.
 
-    Parameters
-    ----------
-    x : float
-        The first solved value.
-    y : float
-        The second solved value.
-    bounds : np.ndarray
-        The bounds of the dataset.
-
-    Returns
-    -------
-    bool
-        True if either value violates the bounds, False otherwise.
+def moments(X: np.ndarray, degree: int | tuple[int,...]) -> tuple[float,...]:
     """
-    return not (bounds[0] <= x <= bounds[1] and bounds[0] <= y <= bounds[1])
-
-def moments(X: np.ndarray) -> tuple[float, float]:
-    """
-    Calculate the first and second moments (sum and sum of squares) of the dataset.
+    Calculate the kth moment or sequence of moments of the dataset.
 
     Parameters
     ----------
     X : np.ndarray
         The dataset.
+    degree: int | tuple
+        The moment's degree, i.e, mean:1, var:2, skew:3, ..
 
     Returns
     -------
-    tuple[float, float]
-        The first moment (sum) and second moment (sum of squares).
+    float | tuple[float]
+        The kth moment or sequence of moments..
     """
-    p: float = X.sum()
-    q: float = np.sum(X ** 2)
+    if isinstance(degree, int):
+        return (np.sum(X ** degree),)
 
-    return p, q
+    return tuple([np.sum(X ** k) for k in degree])
 
 def jump_possible(a: float, error: float, diff: float) -> bool:
     """

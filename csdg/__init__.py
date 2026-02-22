@@ -66,7 +66,7 @@ class CSDG:
             std: float, 
             bounds: tuple[float, float], 
             modes: dict[float, float] = {}, 
-            random_state: int | None = None, max_iter: int = 1000
+            random_state: int | None = None, max_iter: int = 1000,
         ) -> None:
         
         self.N = N
@@ -109,7 +109,10 @@ class CSDG:
 
             if self.modes.size > 0:
                 modes_z = (self.modes[:, 0] - self.mean) / self.std
-                freqs = self.modes[:, 1] if self.modes[:, 1].any() > 1 else (self.modes[:, 1]*self.N).astype(int)
+                freqs = self.modes[:, 1]
+                if np.sum(freqs < 1) == len(freqs):
+                    freqs *= self.N
+                freqs = freqs.astype(int)
                 modes_z = np.column_stack((modes_z, freqs))
             else:
                 modes_z = np.array([])
@@ -119,7 +122,7 @@ class CSDG:
             bounds=bounds_z,
             modes=modes_z,
             random_state=self.random_state,
-            max_iter=self.max_iter
+            max_iter=self.max_iter,
         )
 
         X = Z * self.std + self.mean      # Scale to desired std and mean
