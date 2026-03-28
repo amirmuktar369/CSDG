@@ -54,12 +54,19 @@ class Nudger:
     # Update X given positions i & j and delta
     def update_X(self, i: int, j: int, delta: float) -> None:
 
-        # update q using a derived formula for ∆q instead of recomputing from X
-        self.q += delta_q(self.X[i], self.X[j], delta)
+        error: float = self.q_target - self.q
+        diff: float = self.X[i] - self.X[j]
 
-        # Appy delta
-        self.X[i] += delta
-        self.X[j] -= delta
+        # The first condition makes sure that q is nudged to the target even if 
+        # it started off being greater than the target.
+        if (error < 0 and diff > 0 and delta > -diff) or error > 0:
+
+            # update q using a derived formula for ∆q instead of recomputing from X
+            self.q += delta_q(self.X[i], self.X[j], delta)
+
+            # Appy delta
+            self.X[i] += delta
+            self.X[j] -= delta
 
     def sequencially_picking_pairs(self) -> np.ndarray:
         """

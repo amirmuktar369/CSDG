@@ -33,7 +33,7 @@ def reconstruct(
     rng = np.random.default_rng(random_state)
 
     # Defininig a default resulting array as one containing a gaussian distributed data
-    X = rng.normal(loc=0, scale=0.5, size=m)
+    X = rng.normal(loc=0, scale=1, size=m)
     X = np.clip(X, bounds[0], bounds[1])
 
     # Modes and bounds anchoring at random positions
