@@ -2,7 +2,7 @@
 import numpy as np
 
 from .core import reconstruct
-from .feasibility_checker import FeasilityChecker
+from .feasibility_checker import FeasibilityChecker
 
 class CSDG:
     """
@@ -17,7 +17,7 @@ class CSDG:
     --------------------
     1. Feasibility Geometry: The framework operates in the Z-domain, governed by the 
        structural constant 'a' (normalized magnitude of the tightest constraint).
-    2. Population Identity: The solver resolves the dissonance between Total Size (N) 
+    2. Population Identity: The generator resolves the dissonance between Total Size (N) 
        and Generated Population (m) by defining the feasibility space relative to 
        m = N - 2, ensuring analytical consistency.
     3. Optimal Parameters: Stability is guaranteed by the derived Feasibility Laws:
@@ -49,7 +49,7 @@ class CSDG:
     References
     ----------
     Bello, M. "Constrained Synthetic Data Generation (CSDG): A Deterministic Framework 
-    for Statistical Reconstruction." (Journal of Statistical Software).
+    for Statistical Reconstruction."
 
     Example
     --------
@@ -57,7 +57,11 @@ class CSDG:
     >>> csdg = CSDG(N=1000, mean=50, std=5, bounds=(30, 70), modes={45: 0.1, 55: 0.2}, random_state=42)
     >>> dataset = csdg.dataset()
     >>> print(dataset)
-    [48.5 52.3 49.7 ... 51.2 47.8 50.5]
+    [55. 55. 52.09450891 53.03841989 50.14981707 ... 45. 55. 49.43861395 55.64910703 34.35089297]
+    >>> print(f"mean: {dataset.mean()}, std: {dataset.std()}")
+    mean: 50.0, std: 4.992494366546646
+    >>> print(f"25%, 50%, 75% percenciles {np.percentile(dataset, (25,50,75))}")
+    25%, 50%, 75% percenciles [45.46632468 49.69963937 55.]
     """
 
     def __init__(
@@ -74,7 +78,7 @@ class CSDG:
         self.mean = mean
         self.std = std
         self.bounds = np.array(bounds)
-        self.modes = np.array([[val, freq] for val, freq in modes.items()])
+        self.modes = np.array([(val, freq) for val, freq in modes.items()])
         self.random_state = random_state
         self.max_iter = max_iter
 
@@ -89,7 +93,7 @@ class CSDG:
         """
 
         # Performs sanity checks on the params before starting reconstruction
-        findings = FeasilityChecker(
+        findings = FeasibilityChecker(
             self.N, self.mean, self.std, 
             self.modes, self.bounds
         )
@@ -108,8 +112,11 @@ class CSDG:
             bounds_z = (self.bounds - self.mean) / self.std
 
             if self.modes.size > 0:
+                # Convert the values to the z_value
                 modes_z = (self.modes[:, 0] - self.mean) / self.std
+
                 freqs = self.modes[:, 1]
+                # Scale the freqs to counts instead of percentages
                 if np.sum(freqs < 1) == len(freqs):
                     freqs *= self.N
                 freqs = freqs.astype(int)
@@ -125,6 +132,50 @@ class CSDG:
             max_iter=self.max_iter,
         )
 
-        X = Z * self.std + self.mean      # Scale to desired std and mean
+        X = Z * self.std + self.mean      # Scale back to desired std and mean
 
         return X
+    
+
+class ExtractDescriptions:
+    def __init__(self, data: np.ndarray) -> None:
+        self.data = data
+
+    # Helper function that returns modes
+    def mode(self, k: int = -1) -> dict:
+        """Returns the modes of the given array. If k is specified, returns the top k modes."""
+        modes = np.array(np.unique(self.data, return_counts=True))
+        sort_indices = np.argsort(modes[1])
+        sorted_modes = np.apply_along_axis(lambda row: row[sort_indices], axis=1, arr=modes)
+        
+        # Get top k
+        if k>0:
+            sorted_modes = sorted_modes[:, -k:]
+
+        vals, freqs = sorted_modes
+
+        res = dict()
+        for i in range(len(vals)):
+            if freqs[i] > 1:
+                res[float(vals[i])] = int(freqs[i])
+
+        return res
+
+    def return_discriptions(self, include_mode=False, top_k_freqs=-1) -> dict:
+
+        mean: float = float(np.mean(self.data))
+        std: float = float(np.std(self.data))
+        bounds: tuple = tuple([float(np.min(self.data)), float(np.max(self.data))])
+
+        description = {
+            "N": len(self.data),
+            "mean": mean,
+            "std": std,
+            "bounds": bounds,
+        }
+
+        if include_mode:
+            mode_ = self.mode(k=top_k_freqs)
+            description.update({"modes": mode_})
+
+        return description
