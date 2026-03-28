@@ -1,0 +1,249 @@
+{
+    "Real Datasets Suite": [
+        {
+            "dataset": "diabetes",
+            "column": "Glucose",
+            "stats_description": {
+                "x": {
+                    "N": 768,
+                    "mean": 120.8945,
+                    "std": 31.9518,
+                    "bounds": [
+                        0.0,
+                        199.0
+                    ],
+                    "percentile(20,50,75)": [
+                        99.0,
+                        117.0,
+                        140.25
+                    ],
+                    "skew": 0.1734,
+                    "kurtosis": 0.6288
+                },
+                "y": {
+                    "N": 768,
+                    "mean": 120.3984,
+                    "std": 31.8931,
+                    "bounds": [
+                        0.0,
+                        199.0
+                    ],
+                    "percentile(20,50,75)": [
+                        98.0,
+                        115.0,
+                        139.0
+                    ],
+                    "skew": 0.4365,
+                    "kurtosis": 0.1076
+                }
+            },
+            "dist_metrics": {
+                "ks_stats": {
+                    "stats": 0.0365,
+                    "pvalue": 0.6874
+                },
+                "wasserstein_dist": 1.6107,
+                "relative_entropy": 0.0114
+            },
+            "runtime (secs)": 0.0751,
+            "seed": 42
+        },
+        {
+            "dataset": "diabetes",
+            "column": "Age",
+            "stats_description": {
+                "x": {
+                    "N": 768,
+                    "mean": 33.2409,
+                    "std": 11.7526,
+                    "bounds": [
+                        21.0,
+                        81.0
+                    ],
+                    "percentile(20,50,75)": [
+                        24.0,
+                        29.0,
+                        41.0
+                    ],
+                    "skew": 1.1274,
+                    "kurtosis": 0.6312
+                },
+                "y": {
+                    "N": 768,
+                    "mean": 32.7552,
+                    "std": 11.7158,
+                    "bounds": [
+                        21.0,
+                        81.0
+                    ],
+                    "percentile(20,50,75)": [
+                        24.0,
+                        29.0,
+                        38.0
+                    ],
+                    "skew": 1.5306,
+                    "kurtosis": 2.2775
+                }
+            },
+            "dist_metrics": {
+                "ks_stats": {
+                    "stats": 0.0651,
+                    "pvalue": 0.0771
+                },
+                "wasserstein_dist": 1.1237,
+                "relative_entropy": 0.0267
+            },
+            "runtime (secs)": 0.449,
+            "seed": 42
+        },
+        {
+            "dataset": "faithful",
+            "column": "waiting",
+            "mode_aware": "no",
+            "stats_description": {
+                "x": {
+                    "N": 272,
+                    "mean": 70.8971,
+                    "std": 13.57,
+                    "bounds": [
+                        43.0,
+                        96.0
+                    ],
+                    "percentile(20,50,75)": [
+                        58.0,
+                        76.0,
+                        82.0
+                    ],
+                    "skew": -0.4163,
+                    "kurtosis": -1.1426
+                },
+                "y": {
+                    "N": 272,
+                    "mean": 70.4007,
+                    "std": 13.4863,
+                    "bounds": [
+                        43.0,
+                        96.0
+                    ],
+                    "percentile(20,50,75)": [
+                        61.0,
+                        70.0,
+                        81.0
+                    ],
+                    "skew": -0.0371,
+                    "kurtosis": -0.8843
+                }
+            },
+            "dist_metrics": {
+                "ks_stats": {
+                    "stats": 0.1507,
+                    "pvalue": 0.0041
+                },
+                "wasserstein_dist": 2.7022,
+                "relative_entropy": 0.1678
+            },
+            "runtime (secs)": 0.0067,
+            "seed": 42
+        },
+        {
+            "dataset": "faithful",
+            "column": "waiting",
+            "mode_aware": [
+                "yes",
+                "bimodal"
+            ],
+            "stats_description": {
+                "x": {
+                    "N": 272,
+                    "mean": 70.8971,
+                    "std": 13.57,
+                    "bounds": [
+                        43.0,
+                        96.0
+                    ],
+                    "percentile(20,50,75)": [
+                        58.0,
+                        76.0,
+                        82.0
+                    ],
+                    "skew": -0.4163,
+                    "kurtosis": -1.1426
+                },
+                "y": {
+                    "N": 272,
+                    "mean": 70.4926,
+                    "std": 13.525,
+                    "bounds": [
+                        43.0,
+                        96.0
+                    ],
+                    "percentile(20,50,75)": [
+                        60.0,
+                        72.5,
+                        82.0
+                    ],
+                    "skew": -0.2432,
+                    "kurtosis": -0.9389
+                }
+            },
+            "dist_metrics": {
+                "ks_stats": {
+                    "stats": 0.0882,
+                    "pvalue": 0.2405
+                },
+                "wasserstein_dist": 1.6324,
+                "relative_entropy": 0.0872
+            },
+            "runtime (secs)": 0.0129,
+            "seed": 42
+        },
+        {
+            "dataset": "housing",
+            "column": "median_house_value",
+            "stats_description": {
+                "x": {
+                    "N": 20640,
+                    "mean": 206855.8169,
+                    "std": 115392.8204,
+                    "bounds": [
+                        14999.0,
+                        500001.0
+                    ],
+                    "percentile(20,50,75)": [
+                        119600.0,
+                        179700.0,
+                        264725.0
+                    ],
+                    "skew": 0.9777,
+                    "kurtosis": 0.3275
+                },
+                "y": {
+                    "N": 20640,
+                    "mean": 206855.8169,
+                    "std": 115384.434,
+                    "bounds": [
+                        14678.8731,
+                        500001.0
+                    ],
+                    "percentile(20,50,75)": [
+                        132541.7189,
+                        184200.6511,
+                        243089.3452
+                    ],
+                    "skew": 1.0865,
+                    "kurtosis": 0.682
+                }
+            },
+            "dist_metrics": {
+                "ks_stats": {
+                    "stats": 0.0551,
+                    "pvalue": 0.0
+                },
+                "wasserstein_dist": 14015.5416,
+                "relative_entropy": 0.0925
+            },
+            "runtime (secs)": 0.3634,
+            "seed": 42
+        }
+    ]
+}

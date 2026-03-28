@@ -1,0 +1,11 @@
+\begin{tabular}{llrlllll}
+\toprule
+Dataset & Column & N & KS stat (p-val) & $|\Delta\mu|$ (\%) & $|\Delta\sigma|$ (\%) & Wasserstein & Runtime (s) \\
+\midrule
+diabetes & Glucose & 768 & 0.036 (0.69) & 0.41 & 0.18 & 1.61 & 0.075 \\
+diabetes & Age & 768 & 0.065 (0.08) & 1.46 & 0.31 & 1.12 & 0.449 \\
+faithful & waiting & 272 & 0.151 (0.00) & 0.70 & 0.62 & 2.70 & 0.007 \\
+faithful & waiting (mode-aware) & 272 & 0.088 (0.24) & 0.57 & 0.33 & 1.63 & 0.013 \\
+housing & median\_house\_value & 20640 & 0.055 (0.00) & 0.00 & 0.01 & 14015.54 & 0.363 \\
+\bottomrule
+\end{tabular}
