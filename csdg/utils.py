@@ -6,7 +6,7 @@ def anchor_to_X(
         bounds: np.ndarray, rng: np.random.Generator
     ) -> tuple[np.ndarray, np.ndarray]:
     """
-    Anchors the modes and bounds into the dataset X at random positions.
+    Anchors the modes and bounds to the dataset X at random positions.
 
     Parameters
     ----------
@@ -31,7 +31,7 @@ def anchor_to_X(
     anchors_size: int = modes[:,1].astype(int).sum() + 2 \
                         if len(modes) != 0 else 2
     
-    # Randomly choosing indices from X to hold the anchors
+    # Randomly choose indices from X to hold the anchors
     anchor_indices = rng.choice(m, anchors_size, replace=False)
 
     if anchors_size > 2:
@@ -90,7 +90,7 @@ def bounds_violated(bounds: np.ndarray, vals: tuple[float,...] | float) -> bool:
     if isinstance(vals, tuple):
         violated: bool = True
         for val in vals:
-            violated = violated and (bounds[0] < val < bounds[1])
+            violated = violated and (bounds[0] <= val <= bounds[1])
         return not violated
     else:
         return not (bounds[0] <= vals <= bounds[1])
@@ -134,11 +134,14 @@ def solution(m: float, p: float, q: float) -> tuple[float, float]:
         The two solved values.
     """
     
-    
-    x: float = (-p + np.sqrt(2*(m - q - 1) - p**2)) / 2
-    y: float = -(x + p)
+    discriminant = 2*(m - q - 1) - p**2
+    if discriminant >= 0:
+        x: float = (-p + np.sqrt(discriminant)) / 2
+        y: float = -(x + p)
 
-    return (x, y)
+        return (x, y)
+    else:
+        raise ValueError("Invalid Solution, The reconstruction was unable to converge")
 
 def moments(X: np.ndarray, degree: int | tuple[int,...]) -> tuple[float,...]:
     """
@@ -149,12 +152,12 @@ def moments(X: np.ndarray, degree: int | tuple[int,...]) -> tuple[float,...]:
     X : np.ndarray
         The dataset.
     degree: int | tuple
-        The moment's degree, i.e, mean:1, var:2, skew:3, ..
+        The moment's degree, i.e, mean:1, var:2, skew:3, ...
 
     Returns
     -------
     float | tuple[float]
-        The kth moment or sequence of moments..
+        The kth moment or sequence of moments.
     """
     if isinstance(degree, int):
         return (np.sum(X ** degree),)
