@@ -13,15 +13,15 @@ class FeasibilityChecker:
         Parameters
         ----------
         N : int
-            Size of the dataset to be generated.
+            Size of the data to be generated.
         mean : float
-            Desired mean of the dataset.
+            Desired mean of the data.
         std : float
-            Desired standard deviation of the dataset.
+            Desired standard deviation of the data.
         modes : np.ndarray
             Array of mode values and their frequencies.
         bounds : np.ndarray
-            Lower and upper bounds of the dataset.
+            Lower and upper bounds of the data.
 
         Raises
         ------

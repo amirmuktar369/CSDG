@@ -23,7 +23,7 @@ def reconstruct(params: dict, dtype = None, max_iter=max_iter, random_state=rand
         max_iter=max_iter, random_state=random_state, **params
     )
     
-    return solver.dataset().astype(dtype=dtype)
+    return solver.data().astype(dtype=dtype)
 
 def plot_comparison_hist(df_name: str, col_name: str, x: np.ndarray, y: np.ndarray):
     plt.figure(figsize=(12,8))

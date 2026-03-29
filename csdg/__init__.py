@@ -27,13 +27,13 @@ class CSDG:
     Parameters
     ----------
     N : int
-        Total size of the dataset to be reconstructed.
+        Total size of the data to be reconstructed.
     mean : float
-        Desired mean of the reconstructed dataset.
+        Desired mean of the reconstructed data.
     std : float
-        Desired standard deviation of the reconstructed dataset.
+        Desired standard deviation of the reconstructed data.
     bounds : tuple[float, float]
-        Lower and upper bounds of the dataset.
+        Lower and upper bounds of the data.
     modes : dict[float, float], optional
         Dictionary specifying mode values and their frequencies.
     random_state : int | None, optional
@@ -44,7 +44,7 @@ class CSDG:
     Returns
     -------
     X : np.ndarray
-        Reconstructed dataset satisfying the specified statistical constraints.
+        Reconstructed data satisfying the specified statistical constraints.
 
     References
     ----------
@@ -55,12 +55,12 @@ class CSDG:
     --------
     >>> from csdg import CSDG
     >>> csdg = CSDG(N=1000, mean=50, std=5, bounds=(30, 70), modes={45: 0.1, 55: 0.2}, random_state=42)
-    >>> dataset = csdg.dataset()
-    >>> print(dataset)
+    >>> data = csdg.data()
+    >>> print(data)
     [55. 55. 52.09450891 53.03841989 50.14981707 ... 45. 55. 49.43861395 55.64910703 34.35089297]
-    >>> print(f"mean: {dataset.mean()}, std: {dataset.std()}")
+    >>> print(f"mean: {data.mean()}, std: {data.std()}")
     mean: 50.0, std: 4.992494366546646
-    >>> print(f"25%, 50%, 75% percenciles {np.percentile(dataset, (25,50,75))}")
+    >>> print(f"25%, 50%, 75% percenciles {np.percentile(data, (25,50,75))}")
     25%, 50%, 75% percenciles [45.46632468 49.69963937 55.]
     """
 
@@ -74,7 +74,7 @@ class CSDG:
         ) -> None:
         
         self.N = N
-        self.m = N - 2  # Size of dataset to reconstruct
+        self.m = N - 2  # Size of data to reconstruct
         self.mean = mean
         self.std = std
         self.bounds = np.array(bounds)
@@ -82,14 +82,14 @@ class CSDG:
         self.random_state = random_state
         self.max_iter = max_iter
 
-    def dataset(self) -> np.ndarray:
+    def data(self) -> np.ndarray:
         """
-        Reconstructs the dataset using the CSDG algorithm.
+        Reconstructs the data using the CSDG algorithm.
 
         Returns
         -------
         X : np.ndarray
-            Reconstructed dataset satisfying constraints.
+            Reconstructed data satisfying constraints.
         """
 
         # Performs sanity checks on the params before starting reconstruction
@@ -106,7 +106,7 @@ class CSDG:
             return validated
         
         else:
-            # Proceed to reconstruct the dataset
+            # Proceed to reconstruct the data
 
             # Converting the inputs required to the generation steps to z-score
             bounds_z = (self.bounds - self.mean) / self.std

@@ -6,23 +6,23 @@ def anchor_to_X(
         bounds: np.ndarray, rng: np.random.Generator
     ) -> tuple[np.ndarray, np.ndarray]:
     """
-    Anchors the modes and bounds to the dataset X at random positions.
+    Anchors the modes and bounds to the data X at random positions.
 
     Parameters
     ----------
     X : np.ndarray
-        The dataset to anchor values into.
+        The data to anchor values into.
     modes : np.ndarray
-        Modes of the dataset, given by value and frequency.
+        Modes of the data, given by value and frequency.
     bounds : np.ndarray
-        Bounds of the dataset.
+        Bounds of the data.
     rng : np.random.Generator
         Random number generator for reproducibility.
 
     Returns
     -------
     X : np.ndarray
-        The dataset with anchored values.
+        The data with anchored values.
     anchor_indices : np.ndarray
         Indices where the anchors were placed.
     """
@@ -50,12 +50,12 @@ def anchor_to_X(
 
 def get_q_target_and_tol(m: int, a: float) -> tuple[float, float]:
     """
-    Calculate the target q value and tolerance based on dataset size and bounds.
+    Calculate the target q value and tolerance based on data size and bounds.
 
     Parameters
     ----------
     m : int
-        The size of the dataset to reconstruct.
+        The size of the data to reconstruct.
     a : float
         The minimum absolute distance of the bounds.
 
@@ -78,7 +78,7 @@ def bounds_violated(bounds: np.ndarray, vals: tuple[float,...] | float) -> bool:
     Parameters
     ----------
     bounds : np.ndarray
-        The bounds of the dataset.
+        The bounds of the data.
     vals : tuple[float,...] | float
         The values to check against the bounds.
 
@@ -122,7 +122,7 @@ def solution(m: float, p: float, q: float) -> tuple[float, float]:
     Parameters
     ----------
     m : float
-        The size of the dataset randomly reconstructed.
+        The size of the data randomly reconstructed.
     p : float
         The sum of the reconstructed values.
     q : float
@@ -145,12 +145,12 @@ def solution(m: float, p: float, q: float) -> tuple[float, float]:
 
 def moments(X: np.ndarray, degree: int | tuple[int,...]) -> tuple[float,...]:
     """
-    Calculate the kth moment or sequence of moments of the dataset.
+    Calculate the kth moment or sequence of moments of the data.
 
     Parameters
     ----------
     X : np.ndarray
-        The dataset.
+        The data.
     degree: int | tuple
         The moment's degree, i.e, mean:1, var:2, skew:3, ...
 

@@ -13,11 +13,11 @@ def reconstruct(
     Parameters
     ----------
     m: int
-        The size of the dataset to reconstruct, given by (m = N - 2).
+        The size of the data to reconstruct, given by (m = N - 2).
     bounds : np.ndarray
-        Bounds of the dataset.
+        Bounds of the data.
     modes : np.ndarray
-        Modes of the dataset, given by value and frequency.
+        Modes of the data, given by value and frequency.
     random_state : int | None
         Random state for reproducibility.
     max_iter : int
@@ -26,7 +26,7 @@ def reconstruct(
     Returns
     -------
     X : list or np.array
-        Reconstructed dataset satisfying constraints.
+        Reconstructed data satisfying constraints.
     """
 
     # initiate a random number generator for reproducibility

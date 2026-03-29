@@ -368,7 +368,7 @@ class Test(unittest.TestCase):
         del args["modes"]
 
         generator = CSDG(**args)
-        synth_data = generator.dataset()
+        synth_data = generator.data()
 
         self.assertEqual(args["N"], synth_data.size)
         self.assertAlmostEqual(args["mean"], synth_data.mean(), delta=args["mean"]*0.01)
@@ -381,7 +381,7 @@ class Test(unittest.TestCase):
         args["modes"] = {val:freq for val,freq in args["modes"]}
 
         generator = CSDG(**args)
-        synth_data = generator.dataset()
+        synth_data = generator.data()
         modes_synth = ExtractDescriptions(synth_data).mode()
 
         modes_synth = [(val, freq) for val, freq in modes_synth.items()]
@@ -401,7 +401,7 @@ class Test(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             generator = CSDG(**args)
-            synth_data = generator.dataset()
+            synth_data = generator.data()
 
     def test_failed_reconstruction_outcome_due_to_inability_to_converge(self):
         args = self.fixtures.copy()
@@ -411,7 +411,7 @@ class Test(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             generator = CSDG(**args)
-            synth_data = generator.dataset()
+            synth_data = generator.data()
 
     def test_failed_reconstruction_outcome_due_to_higher_mode_to_freevalue_ratio(self):
         args = self.fixtures.copy()
@@ -419,7 +419,7 @@ class Test(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             generator = CSDG(**args)
-            synth_data = generator.dataset()
+            synth_data = generator.data()
 
     def test_failed_reconstruction_outcome_due_to_early_termination(self):
         args = self.fixtures.copy()
@@ -428,7 +428,7 @@ class Test(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             generator = CSDG(**args)
-            synth_data = generator.dataset()
+            synth_data = generator.data()
 
     # -------------------------------------------------------------------------
 

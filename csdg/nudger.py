@@ -4,22 +4,22 @@ from .utils import get_q_target_and_tol, bounds_violated, delta_q, jump_delta, j
 
 class Nudger:
     """
-    The nudger class, this is where the dataset that satisfies all the given conditions are created. 
-    This is done by taking an initial dataset (often one that is normally distributed) that is of the 
-    required size, and the dataset is continously adjusted/nudged towards some target (sum of squared of 
+    The nudger class, this is where the data that satisfies all the given conditions are created. 
+    This is done by taking an initial data (often one that is normally distributed) that is of the 
+    required size, and the data is continously adjusted/nudged towards some target (sum of squared of 
     the values nudged toward an open interval while keeping the sum constant).
-    If these conditions are met, return the transformed dataset.
+    If these conditions are met, return the transformed data.
 
     Parameters
         ----------
         X : np.array
-            The dataset to be adjusted.
+            The data to be adjusted.
         m: int
-            The size of the dataset to be adjusted
+            The size of the data to be adjusted
         bounds : np.ndarray
-            Bounds of the dataset.
+            Bounds of the data.
         flexible_indices : np.ndarray
-            Indices of the dataset that can be modified.
+            Indices of the data that can be modified.
         max_iter : int
             Maximum number of iterations to perform.
         rng : np.random.Generator
@@ -48,7 +48,7 @@ class Nudger:
         self.iteration: int = 0
         self.flexible_indices_size: int = len(self.flexible_indices)
 
-        # Current q value of the dataset.
+        # Current q value of the data.
         self.q: float = moments(self.X, degree=2)[0]
 
     # Update X given positions i & j and delta
@@ -77,7 +77,7 @@ class Nudger:
         Returns
         -------
         X : np.ndarray
-            The adjusted dataset after the nudging process.
+            The adjusted data after the nudging process.
         """
 
         index: int = 0
@@ -118,7 +118,7 @@ class Nudger:
         Returns
         -------
         X : np.ndarray
-            The adjusted dataset after the nudging process.
+            The adjusted data after the nudging process.
         """
 
         # The candidates for the other pair of the operations
