@@ -229,9 +229,8 @@ def runtime_fixed_n(seed):
 
 class Replicate:
     def __init__(self):
-        # pass
-        # self.runtimeAnalysis()
-        # self.realDatasetSuite()
+        self.runtimeAnalysis()
+        self.realDatasetSuite()
         self.createTables()
 
         print('Computed, Written and Saved Successfully!')
