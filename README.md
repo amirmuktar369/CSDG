@@ -58,7 +58,6 @@ csdg/
 │   ├── datasets/
 │   ├── plots/
 │   ├── tables/
-│   ├── __init__.py
 │   ├── benchmarks.json
 │   └── replicate.py
 ├── tests/
@@ -66,7 +65,6 @@ csdg/
 ├── demo/
 │   └── demo_run.py          # Simple demonstration script
 ├── pyproject.toml
-├── setup.cfg
 ├── requirements.txt
 └── README.md
 ```
