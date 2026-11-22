@@ -1,53 +1,6 @@
 
 import numpy as np
 
-def anchor_to_X(
-        X: np.ndarray, m: int, modes: np.ndarray, 
-        bounds: np.ndarray, rng: np.random.Generator
-    ) -> tuple[np.ndarray, np.ndarray]:
-    """
-    Anchors the modes and bounds to the data X at random positions.
-
-    Parameters
-    ----------
-    X : np.ndarray
-        The data to anchor values into.
-    modes : np.ndarray
-        Modes of the data, given by value and frequency.
-    bounds : np.ndarray
-        Bounds of the data.
-    rng : np.random.Generator
-        Random number generator for reproducibility.
-
-    Returns
-    -------
-    X : np.ndarray
-        The data with anchored values.
-    anchor_indices : np.ndarray
-        Indices where the anchors were placed.
-    """
-    
-    # Defining the total number of fixed elements (modes + bounds)
-    anchors_size: int = modes[:,1].astype(int).sum() + 2 \
-                        if len(modes) != 0 else 2
-    
-    # Randomly choose indices from X to hold the anchors
-    anchor_indices = rng.choice(m, anchors_size, replace=False)
-
-    if anchors_size > 2:
-        # Repeat mode values by the frequencies
-        mode_vals = np.repeat(modes[:,0], 
-                            modes[:,1].astype(int))
-        
-        # Anchor the mode values to X
-        X[anchor_indices[:-2]] = mode_vals
-
-    # Anchor min/max as well
-    X[anchor_indices[-2:]] = bounds
-
-    return X, anchor_indices
-
-
 def get_q_target_and_tol(m: int, a: float) -> tuple[float, float]:
     """
     Calculate the target q value and tolerance based on data size and bounds.
@@ -66,7 +19,7 @@ def get_q_target_and_tol(m: int, a: float) -> tuple[float, float]:
     q_tol : float
         The tolerance for the q value.
     """
-    q_target: float = m - (3 * a**2 / 4)
+    q_target: float = (m+2) - (3 * a**2 / 4)
     q_tol: float = a**2 / 2
 
     return q_target, q_tol
@@ -134,7 +87,7 @@ def solution(m: float, p: float, q: float) -> tuple[float, float]:
         The two solved values.
     """
     
-    discriminant = 2*(m - q - 1) - p**2
+    discriminant = 2*((m+2) - q - 1) - p**2
     if discriminant >= 0:
         x: float = (-p + np.sqrt(discriminant)) / 2
         y: float = -(x + p)

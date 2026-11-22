@@ -4,8 +4,7 @@ from .utils import moments, bounds_violated, solution
 from .nudger import Nudger
 
 def reconstruct(
-        m: int, bounds: np.ndarray, modes: np.ndarray, 
-        random_state: int | None, max_iter: int 
+        m: int, bounds: np.ndarray, random_state: int | None, max_iter: int 
 ) -> np.ndarray:
     """
     Canonical CSDG algorithm skeleton.
