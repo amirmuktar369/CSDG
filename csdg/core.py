@@ -1,11 +1,11 @@
 
 import numpy as np
-from .utils import anchor_to_X, moments, bounds_violated, solution
+from .utils import moments, bounds_violated, solution
 from .nudger import Nudger
 
 def reconstruct(
         m: int, bounds: np.ndarray, modes: np.ndarray, 
-        random_state: int | None, max_iter: int
+        random_state: int | None, max_iter: int 
 ) -> np.ndarray:
     """
     Canonical CSDG algorithm skeleton.
@@ -33,22 +33,15 @@ def reconstruct(
     rng = np.random.default_rng(random_state)
 
     # Defininig a default resulting array as one containing a gaussian distributed data
-    X = rng.normal(loc=0, scale=0.5, size=m)
+    X = rng.normal(loc=0, scale=1.0, size=m)
+
     X = np.clip(X, bounds[0], bounds[1])
-
-    # Modes and bounds anchoring at random positions
-    # ------------------------------------------------------------------
-
-    X, anchor_indices = anchor_to_X(X, m, modes, bounds, rng)
-
-    # The flexible indices, it is the positions were operations are performed
-    flexible_indices = np.setdiff1d(np.arange(m), anchor_indices)
 
     # Adjust values to fixed p optimal
     # This represents the p ---------------------------↓
-    X[flexible_indices] -= (np.sum(X) - (np.abs(bounds).min() / 2)) / len(flexible_indices)
+    X -= (np.sum(X) - (np.abs(bounds).min() / 2)) / m
 
-    nudge = Nudger(X, m, bounds, flexible_indices, max_iter, rng)
+    nudge = Nudger(X, m, bounds, max_iter, rng)
 
     # ------------------------------------------------------------------
     

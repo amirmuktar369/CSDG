@@ -6,3 +6,5 @@ csdg.egg-info/
 .env
 *.log
 .DS_Store
+data/
+plots/
