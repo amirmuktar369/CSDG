@@ -28,12 +28,12 @@ class Nudger:
     """
 
     def __init__(self, X: np.ndarray, m: int, bounds: np.ndarray, 
-                 flexible_indices: np.ndarray, max_iter: int, rng: np.random.Generator) -> None:
+                 max_iter: int, rng: np.random.Generator) -> None:
         self.X = X
         self.bounds = bounds
-        self.flexible_indices = flexible_indices
         self.max_iter = max_iter
         self.rng = rng
+        self.m = m
 
         # Define the minimum absolute distance of the bounds
         self.a: float = np.abs(self.bounds).min()
@@ -46,7 +46,6 @@ class Nudger:
 
         # Keeps record of the iterations
         self.iteration: int = 0
-        self.flexible_indices_size: int = len(self.flexible_indices)
 
         # Current q value of the data.
         self.q: float = moments(self.X, degree=2)[0]
@@ -59,7 +58,19 @@ class Nudger:
 
         # The first condition makes sure that q is nudged to the target even if 
         # it started off being greater than the target.
-        if (error < 0 and diff > 0 and delta > -diff) or error > 0:
+        if (
+            (error > 0 and (
+                ((delta > 0 and diff > 0) or (delta < 0 and diff < 0)) 
+                or 
+                (np.abs(delta*diff) < delta**2)
+            ))
+            or 
+            (error < 0 and (
+                ((delta < 0 and diff > 0) or (delta > 0 and diff < 0)) 
+                and 
+                (np.abs(delta*diff) > delta**2)
+            ))
+        ):
 
             # update q using a derived formula for ∆q instead of recomputing from X
             self.q += delta_q(self.X[i], self.X[j], delta)
@@ -81,15 +92,26 @@ class Nudger:
         """
 
         index: int = 0
-
+        
         while np.abs(self.q_target - self.q) > self.q_tol and self.iteration < self.max_iter:
             
             # Getting a random delta between [-a/2, a/2]
             delta: float = self.rng.uniform(-self.p_opt, self.p_opt)
 
             # i & j are selected sequentially and are wrapped when all indices are exhausted
-            i: int = self.flexible_indices[index]
-            j: int = self.flexible_indices[(index + 1) % self.flexible_indices_size]
+            i: int = index
+            j: int = (index + 1) % self.m
+
+            if (
+                ((self.X[i] - self.X[j]) > 0 and delta > 0)
+                or 
+                ((self.X[i] - self.X[j]) < 0 and delta < 0)
+            ):
+                delta *= -1
+
+            # update the index for the next operation
+            index = (index + 1) % self.m
+            self.iteration += 1
 
             # Check for bounds violations
             if not bounds_violated(self.bounds, (self.X[i]+delta, self.X[j]-delta)):
@@ -97,11 +119,6 @@ class Nudger:
             else:
                 # Skip to the next position
                 continue
-
-            # update the index for the next operation
-            index = (index + 1) % self.flexible_indices_size
-
-            self.iteration += 1
 
         return self.X
 
@@ -123,15 +140,16 @@ class Nudger:
 
         # The candidates for the other pair of the operations
         # 1% of the flexible_indices_size with a ceiling of 500 in the case for massive 'm'
-        subset_size: int = min(int(0.01*self.flexible_indices_size), 500)
-        
+        subset_size: int = min(int(0.01*self.m), 500)
+        self.max_iter *= subset_size
+
         while np.abs(self.q_target - self.q) > self.q_tol and self.iteration < self.max_iter:
 
             # Select a random index
-            i: int = self.rng.choice(self.flexible_indices, 1)[0]
+            i: int = self.rng.integers(0,self.m)
 
             # Select the candidates for j
-            subset = self.rng.choice(self.flexible_indices, subset_size, replace=False)
+            subset = self.rng.choice(np.arange(self.m), subset_size, replace=False)
 
             # Direction of q relative to the target
             sign: int = np.sign(self.q_target - self.q)
@@ -149,6 +167,9 @@ class Nudger:
                 error: float = self.q_target - self.q
                 # The actual other of operation (add delta to X[i] and from X[j])
                 diff: float = self.X[i] - self.X[j]
+
+                # Track the iterations
+                self.iteration += 1
 
                 # Checks if error is within some range for it to be neutralized by the current pair
                 if jump_possible(self.a, error, diff):
@@ -185,8 +206,5 @@ class Nudger:
                     else:
                         # Exit this loop if the ith position does violate the bounds restriction.
                         break
-                    
-            # Track the iterations
-            self.iteration += 1
 
         return self.X
