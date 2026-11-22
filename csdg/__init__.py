@@ -13,7 +13,7 @@ class CSDG:
     samplers that rely on probabilistic rejection, CSDG solves a geometric problem: fitting 
     a variance structure into a rigid feasibility corridor defined by algebraic symmetry.
 
-    Fundamental Physics:
+    Fundamental Concepts:
     --------------------
     1. Feasibility Geometry: The framework operates in the Z-domain, governed by the 
        structural constant 'a' (normalized magnitude of the tightest constraint).
@@ -124,15 +124,29 @@ class CSDG:
             else:
                 modes_z = np.array([])
 
+        # Repeat mode values by the frequencies
+        mode_vals = np.repeat(modes_z[:,0], modes_z[:,1].astype(int)) if modes_z.size > 0 else np.array([])
+        fixed = np.concatenate((bounds_z, mode_vals))
+        na = len(fixed)
+        nb = self.N - na
+        nc = na + nb
+        ma = np.mean(fixed)
+        va = np.var(fixed, ddof=1)
+        mb = -na * ma / nb
+        vb = ((nc - 1) - (na - 1) * va - na * ma**2 * (1 + na / nb)) / (nb - 1)
+
         Z = reconstruct(
-            m=self.m,
+            m=self.m-na,
             bounds=bounds_z,
             modes=modes_z,
             random_state=self.random_state,
             max_iter=self.max_iter,
         )
 
-        X = Z * self.std + self.mean      # Scale back to desired std and mean
+        Z_ = np.concatenate((Z * np.sqrt(vb) + mb, fixed))
+        np.random.shuffle(Z_)
+
+        X = Z_ * self.std + self.mean      # Scale back to desired std and mean
 
         return X
     
