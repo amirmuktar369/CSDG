@@ -1,6 +1,6 @@
 
 import numpy as np
-from .utils import get_q_target_and_tol, bounds_violated, delta_q, jump_delta, jump_possible, moments
+from .utils import get_q_target_and_tol, bounds_violated, delta_q, moments
 
 class Nudger:
     """
@@ -50,161 +50,156 @@ class Nudger:
         # Current q value of the data.
         self.q: float = moments(self.X, degree=2)[0]
 
-    # Update X given positions i & j and delta
-    def update_X(self, i: int, j: int, delta: float) -> None:
+    def greedy_nudge(self, subset_size: int = 100):
+        """
+        Perform one randomized-greedy pairwise nudging step.
 
-        error: float = self.q_target - self.q
-        diff: float = self.X[i] - self.X[j]
+        The first-moment sum is preserved, while the second-moment
+        sum is moved toward q_target.
 
-        # The first condition makes sure that q is nudged to the target even if 
-        # it started off being greater than the target.
-        if (
-            (error > 0 and (
-                ((delta > 0 and diff > 0) or (delta < 0 and diff < 0)) 
-                or 
-                (np.abs(delta*diff) < delta**2)
-            ))
-            or 
-            (error < 0 and (
-                ((delta < 0 and diff > 0) or (delta > 0 and diff < 0)) 
-                and 
-                (np.abs(delta*diff) > delta**2)
-            ))
-        ):
+        Parameters
+        ----------
+        subset_size : int
+            Number of observations randomly sampled for pair evaluation.
 
-            # update q using a derived formula for ∆q instead of recomputing from X
+        """
+
+        k = min(subset_size, self.m)
+
+        if k < 2:
+            raise ValueError("At least two observations are required.")
+
+        # Calculate current second-moment error
+        error = self.q_target - self.q
+
+        # Random subset without replacement
+        indices = self.rng.choice(self.m, size=k, replace=False)
+        values = self.X[indices]
+
+        # Generate all unique pair combinations
+        a, b = np.triu_indices(k, k=1)
+
+        xi = values[a]
+        xj = values[b]
+
+        # Calculate admissible displacement intervals
+        delta_min = np.maximum(self.bounds[0] - xi, xj - self.bounds[1])
+        delta_max = np.minimum(self.bounds[1] - xi, xj - self.bounds[0])
+
+        d = xi - xj
+
+        # Calculate minimum achievable Delta q
+        vertex = -d / 2
+        delta_vertex = np.clip(
+            vertex,
+            delta_min,
+            delta_max
+        )
+
+        dq_min = (
+            2 * d * delta_vertex
+            + 2 * delta_vertex**2
+        )
+
+        # Calculate maximum achievable Delta q
+        dq_left = (
+            2 * d * delta_min
+            + 2 * delta_min**2
+        )
+        dq_right = (
+            2 * d * delta_max
+            + 2 * delta_max**2
+        )
+
+        dq_max = np.maximum(dq_left, dq_right)
+
+        # Score all candidate pairs
+        if error > 0:
+            # We need to increase q
+            capacity = np.maximum(dq_max, 0.0)
+
+        else:
+            # We need to decrease q
+            capacity = np.maximum(-dq_min, 0.0)
+
+        scores = np.minimum(abs(error), capacity)
+
+        best = np.argmax(scores)
+
+        best_score = scores[best]
+        
+        if np.isclose(best_score, 0):
+            return
+
+        # Retrieve selected pair
+        i = indices[a[best]]
+        j = indices[b[best]]
+
+        xi_best = self.X[i]
+        xj_best = self.X[j]
+
+        d_best = xi_best - xj_best
+
+        lo = delta_min[best]
+        hi = delta_max[best]
+
+        # Desired second-moment change
+        dq_desired = np.copysign(best_score, error)
+
+        # Calculate displacement
+        discriminant = d_best**2 + 2 * dq_desired
+
+        if discriminant < 0:
+            return
+
+        sqrt_disc = np.sqrt(max(discriminant, 0.0))
+
+        delta_1 = (-d_best + sqrt_disc) / 2
+        delta_2 = (-d_best - sqrt_disc) / 2
+
+        # Check which roots satisfy the displacement bounds
+        valid_1 = lo <= delta_1 <= hi
+        valid_2 = lo <= delta_2 <= hi
+
+        if valid_1 and valid_2:
+            # Prefer the smaller displacement
+            delta = delta_1 if abs(delta_1) <= abs(delta_2) else delta_2
+
+        elif valid_1:
+            delta = delta_1
+
+        elif valid_2:
+            delta = delta_2
+
+        else:
+            return
+
+        # Protect against tiny floating-point boundary violations
+        delta = np.clip(delta, lo, hi)
+
+        return (i,j,delta)
+
+    def begin(self) -> np.ndarray:
+
+        while np.abs(self.q_target - self.q) > self.q_tol/2 and self.iteration < self.max_iter:
+
+            params = self.greedy_nudge(subset_size=50)
+            if params is None:
+                continue
+
+            i,j,delta = params
+
+            # confirm that it didn't violate the bounds
+            if bounds_violated(self.bounds, (self.X[i], self.X[j])):
+                continue
+
             self.q += delta_q(self.X[i], self.X[j], delta)
 
-            # Appy delta
+            # Update selected observations
             self.X[i] += delta
             self.X[j] -= delta
 
-    def sequencially_picking_pairs(self) -> np.ndarray:
-        """
-        Perform a sequential nudging process where positions are selected in the manner 
-        [i, i+1] starting from i=0 and wrapped when X is exhausted (i.e, i or i+1 > size X).
-        In this approach, delta is purely random.
-
-        Returns
-        -------
-        X : np.ndarray
-            The adjusted data after the nudging process.
-        """
-
-        index: int = 0
-        
-        while np.abs(self.q_target - self.q) > self.q_tol and self.iteration < self.max_iter:
-            
-            # Getting a random delta between [-a/2, a/2]
-            delta: float = self.rng.uniform(-self.p_opt, self.p_opt)
-
-            # i & j are selected sequentially and are wrapped when all indices are exhausted
-            i: int = index
-            j: int = (index + 1) % self.m
-
-            if (
-                ((self.X[i] - self.X[j]) > 0 and delta > 0)
-                or 
-                ((self.X[i] - self.X[j]) < 0 and delta < 0)
-            ):
-                delta *= -1
-
-            # update the index for the next operation
-            index = (index + 1) % self.m
             self.iteration += 1
 
-            # Check for bounds violations
-            if not bounds_violated(self.bounds, (self.X[i]+delta, self.X[j]-delta)):
-                self.update_X(i, j, delta)
-            else:
-                # Skip to the next position
-                continue
-
         return self.X
-
-    def randomly_picking_pairs(self) -> np.ndarray:
-
-        """
-        Perform randomized nudging process where positions are selected randomly. The second 
-        position j is a sequence of random indices with fixed size, where i is paired 
-        with each element. This approach is a way to mitigate bias towards some positions, 
-        where almost all indices are explored. 
-        This approach is unique as delta is computed with the purpose of getting the system 
-        to the target as efficiently as possible while allowing flexibility.
-
-        Returns
-        -------
-        X : np.ndarray
-            The adjusted data after the nudging process.
-        """
-
-        # The candidates for the other pair of the operations
-        # 1% of the flexible_indices_size with a ceiling of 500 in the case for massive 'm'
-        subset_size: int = min(int(0.01*self.m), 500)
-        self.max_iter *= subset_size
-
-        while np.abs(self.q_target - self.q) > self.q_tol and self.iteration < self.max_iter:
-
-            # Select a random index
-            i: int = self.rng.integers(0,self.m)
-
-            # Select the candidates for j
-            subset = self.rng.choice(np.arange(self.m), subset_size, replace=False)
-
-            # Direction of q relative to the target
-            sign: int = np.sign(self.q_target - self.q)
-            
-            # Proximity is the error normalized by the target
-            # clipped to [a/40, a/2] to discourage stalling and overshooting
-            proximity: float = np.clip(abs(self.q_target - self.q) / self.q_target, self.p_opt/20, self.p_opt)
-
-            # Calculate delta
-            delta: float = proximity*sign
-
-            for j in subset:   
-
-                # The residual error of q
-                error: float = self.q_target - self.q
-                # The actual other of operation (add delta to X[i] and from X[j])
-                diff: float = self.X[i] - self.X[j]
-
-                # Track the iterations
-                self.iteration += 1
-
-                # Checks if error is within some range for it to be neutralized by the current pair
-                if jump_possible(self.a, error, diff):
-
-                    # Checking if values at i & j are even plausible
-                    # It makes sure that delta is a real number
-                    delta_exists_for_pair, delta = jump_delta(error, diff, delta)
-                    if delta_exists_for_pair:
-
-                        # Perform the nudge operation
-                        if not bounds_violated(self.bounds, self.X[i] + delta):
-                            if not bounds_violated(self.bounds, float(self.X[j] - delta)):
-                                self.update_X(i, j, delta)
-                            else:
-                                continue
-                        else:
-                            break
-                    else:
-                        # Go to the next candidate
-                        continue
-
-                else:
-
-                    # If not, perform the ordinary nudging logic
-                    
-                    # First start by checking if adding delta to the point at i violates the bounds or not
-                    if not bounds_violated(self.bounds, self.X[i] + delta):
-                        # If it doesn't, check if the reverse operation is true for each jth position
-                        if not bounds_violated(self.bounds, float(self.X[j] - delta)):
-                            self.update_X(i, j, delta)
-                        else:
-                            # Skip to the next position in the subset
-                            continue
-                    else:
-                        # Exit this loop if the ith position does violate the bounds restriction.
-                        break
-
-        return self.X
+    

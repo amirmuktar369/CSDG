@@ -1,5 +1,7 @@
 
 import numpy as np
+from scipy.stats import beta
+from scipy.optimize import brentq
 
 def get_q_target_and_tol(m: int, a: float) -> tuple[float, float]:
     """
@@ -40,13 +42,8 @@ def bounds_violated(bounds: np.ndarray, vals: tuple[float,...] | float) -> bool:
     bool
         True if bounds are violated, False otherwise.
     """
-    if isinstance(vals, tuple):
-        violated: bool = True
-        for val in vals:
-            violated = violated and (bounds[0] <= val <= bounds[1])
-        return not violated
-    else:
-        return not (bounds[0] <= vals <= bounds[1])
+    vals = np.array(vals)
+    return not (np.all(vals >= bounds[0]) and np.all(vals <= bounds[1]))
 
 def delta_q(x_i: float, x_j: float, delta: float) -> float:
     """
@@ -87,7 +84,8 @@ def solution(m: float, p: float, q: float) -> tuple[float, float]:
         The two solved values.
     """
     
-    discriminant = 2*((m+2) - q - 1) - p**2
+    # discriminant = 2*((m+2) - q - 1) - p**2   # mathematically correct implementation
+    discriminant = 2*((m+2) - q) - p**2
     if discriminant >= 0:
         x: float = (-p + np.sqrt(discriminant)) / 2
         y: float = -(x + p)
@@ -117,31 +115,3 @@ def moments(X: np.ndarray, degree: int | tuple[int,...]) -> tuple[float,...]:
 
     return tuple([np.sum(X ** k) for k in degree])
 
-def jump_possible(a: float, error: float, diff: float) -> bool:
-    """
-    Determine if a jump is possible.
-
-    Returns
-    -------
-    bool
-        True if a jump is possible, False otherwise.
-    """
-    return (a*(0.5*a - diff) <= error <= a*(0.5*a + diff))
-
-def jump_delta(error: float, diff: float, defined_delta: float) -> tuple[bool, float]:
-    """
-    Calculate the jump delta if possible.
-
-    Returns
-    -------
-    tuple[bool, float]
-        A tuple indicating if the delta exists and the delta value.
-    """
-    delta_exists: bool = error >= -0.5*pow(diff, 2)
-    if delta_exists:
-        # The delta required for the values at i & j to consume the error
-        delta: float = (-diff + np.sqrt(pow(diff, 2) + 2*error)) / 2
-
-        return delta_exists, delta
-    else:
-        return delta_exists, defined_delta

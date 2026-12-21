@@ -15,8 +15,6 @@ def reconstruct(
         The size of the data to reconstruct, given by (m = N - 2).
     bounds : np.ndarray
         Bounds of the data.
-    modes : np.ndarray
-        Modes of the data, given by value and frequency.
     random_state : int | None
         Random state for reproducibility.
     max_iter : int
@@ -31,6 +29,12 @@ def reconstruct(
     # initiate a random number generator for reproducibility
     rng = np.random.default_rng(random_state)
 
+    # Define the minimum absolute distance of the bounds
+    a: float = np.abs(bounds).min()
+
+    # Defining a constant p_opt (Optimal sum attainable for a given 'a')
+    p_opt: float = a / 2
+
     # Defininig a default resulting array as one containing a gaussian distributed data
     X = rng.normal(loc=0, scale=1.0, size=m)
 
@@ -38,30 +42,16 @@ def reconstruct(
 
     # Adjust values to fixed p optimal
     # This represents the p ---------------------------↓
-    X -= (np.sum(X) - (np.abs(bounds).min() / 2)) / m
+    X -= (np.sum(X) - p_opt) / m
 
-    nudge = Nudger(X, m, bounds, max_iter, rng)
-
-    # ------------------------------------------------------------------
-    
-    # Uses a hybrid approach of nudging the values to the target
-    # Empirically notice that:
-        # A sequencial i, j selection operation works supreme for small 'm'
-        # A randomised i, and candidates of j iteratively checking suitable j operation works best for large 'm'
-    if (m+2) >= 650:
-        # Intellgent Delta Choice with Randomized Pair Selection Nudger
-        X = nudge.randomly_picking_pairs()
-
-    else:
-        # Unintelligible Delta Choice with Sequential Pair Selection Nudger
-        X = nudge.sequencially_picking_pairs()
+    X = Nudger(X, m, bounds, max_iter, rng).begin()
 
     # --- Final Two Values Calculation ---
     # Solving for last two values to obtain mean ≈ 0 and std ≈ 1
 
     # Re-evaluating the required variables
     p, q = moments(X, degree=(1,2))
-
+    
     # The values
     x, y = solution(m, p, q)
 
