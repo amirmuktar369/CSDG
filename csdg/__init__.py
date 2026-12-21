@@ -85,71 +85,100 @@ class CSDG:
     def data(self) -> np.ndarray:
         """
         Reconstructs the data using the CSDG algorithm.
-
-        Returns
-        -------
-        X : np.ndarray
-            Reconstructed data satisfying constraints.
         """
-
-        # Performs sanity checks on the params before starting reconstruction
         findings = FeasibilityChecker(
-            self.N, self.mean, self.std, 
+            self.N, self.mean, self.std,
             self.modes, self.bounds
         )
-        # The validate method will test for various input dissimilarity, infeasibilities, inconsistencies, and interralationships
         validated: np.ndarray | None = findings.validate()
-
         if validated is not None:
-            # This is the case where generation need not to be initiated for data to be produced
-            # An example is when a/some specific values covers the entire data size
             return validated
-        
-        else:
-            # Proceed to reconstruct the data
 
-            # Converting the inputs required to the generation steps to z-score
-            bounds_z = (self.bounds - self.mean) / self.std
+        # 1. Standardize bounds to z-score space
+        bounds_z = (self.bounds - self.mean) / self.std
 
-            if self.modes.size > 0:
-                # Convert the values to the z_value
-                modes_z = (self.modes[:, 0] - self.mean) / self.std
+        # 2. Build mode values without double-counting boundary endpoints
+        mode_vals = np.array([], dtype=float)
+        if self.modes.size > 0:
+            modes_z = (self.modes[:, 0] - self.mean) / self.std
+            freqs = self.modes[:, 1].astype(float)
+            if np.all(freqs < 1):
+                freqs *= self.N
+            freqs = np.round(freqs).astype(int)
 
-                freqs = self.modes[:, 1]
-                # Scale the freqs to counts instead of percentages
-                if np.sum(freqs < 1) == len(freqs):
-                    freqs *= self.N
-                freqs = freqs.astype(int)
-                modes_z = np.column_stack((modes_z, freqs))
-            else:
-                modes_z = np.array([])
+            # Deduct 1 count if a mode lies directly on L or U (already in bounds_z)
+            for idx, val in enumerate(self.modes[:, 0]):
+                if np.isclose(val, self.bounds[0]) or np.isclose(val, self.bounds[1]):
+                    freqs[idx] = max(0, freqs[idx] - 1)
 
-        # Repeat mode values by the frequencies
-        mode_vals = np.repeat(modes_z[:,0], modes_z[:,1].astype(int)) if modes_z.size > 0 else np.array([])
+            mode_vals = np.repeat(modes_z, freqs)
+
         fixed = np.concatenate((bounds_z, mode_vals))
         na = len(fixed)
         nb = self.N - na
-        nc = na + nb
+        nc = self.N
+
+        # 3. Validate degrees of freedom
+        if nb < 2:
+            raise ValueError(
+                f"Insufficient free elements (nb={nb}) after fixing {na} boundary/mode values "
+                f"out of N={self.N}. Increase N to at least {na + 2} or reduce mode frequencies."
+            )
+
+        # 4. Compute required mean (mb) and sample variance (vb) for remaining nb elements
         ma = np.mean(fixed)
-        va = np.var(fixed, ddof=1)
+        va = np.var(fixed, ddof=1) if na > 1 else 0.0
         mb = -na * ma / nb
-        vb = ((nc - 1) - (na - 1) * va - na * ma**2 * (1 + na / nb)) / (nb - 1)
 
-        Z = reconstruct(
-            m=self.m-na,
-            bounds=bounds_z,
-            modes=modes_z,
-            random_state=self.random_state,
-            max_iter=self.max_iter,
-        )
+        ss_total = nc - 1
+        ss_fixed = (na - 1) * va + na * (ma ** 2) * (1 + na / nb)
+        vb = (ss_total - ss_fixed) / (nb - 1)
 
-        Z_ = np.concatenate((Z * np.sqrt(vb) + mb, fixed))
+        # 5. Informative feasibility errors for variance budget & bounds
+        if vb < 0:
+            min_required_N = int(np.ceil(ss_fixed + 1))
+            min_required_std = np.sqrt(
+                np.sum((np.concatenate((self.bounds, np.repeat(self.modes[:, 0], freqs) if self.modes.size > 0 else [])) - self.mean) ** 2) / (self.N - 1)
+            )
+            raise ValueError(
+                f"Infeasible parameters: the {na} fixed boundary/mode values consume more variance "
+                f"(SS={ss_fixed:.2f}) than the total dataset budget (N-1={ss_total}). "
+                f"To make this feasible, either increase N to at least {min_required_N} "
+                f"or increase std to at least {min_required_std:.4f} (currently {self.std})."
+            )
+
+        if np.isclose(vb, 0.0):
+            # All remaining nb elements must equal mb; check if mb is within bounds_z
+            if not (bounds_z[0] <= mb <= bounds_z[1]):
+                raise ValueError(
+                    f"Infeasible mean balance: remaining {nb} elements must equal "
+                    f"{mb * self.std + self.mean:.4f}, which falls outside bounds {self.bounds}."
+                )
+            Z_ = np.concatenate((np.full(nb, mb), fixed))
+        else:
+            # Check if Group B can achieve variance vb inside bounds_z
+            vb_max = (nb / (nb - 1)) * (bounds_z[1] - mb) * (mb - bounds_z[0])
+            if vb > vb_max:
+                raise ValueError(
+                    f"Infeasible variance for free elements: required variance (vb={vb:.4f}) "
+                    f"exceeds maximum possible variance inside bounds {self.bounds} (vb_max={vb_max:.4f}). "
+                    f"Widen bounds, decrease std, or adjust mode positions."
+                )
+
+            # 6. Rescale bounds so Z * sqrt(vb) + mb lands strictly inside bounds_z
+            bounds_inner = (bounds_z - mb) / np.sqrt(vb)
+            Z = reconstruct(
+                m=self.m-na,
+                bounds=bounds_inner,
+                random_state=self.random_state,
+                max_iter=self.max_iter,
+            )
+            Z_ = np.concatenate((Z * np.sqrt(vb) + mb, fixed))
+
         np.random.shuffle(Z_)
-
-        X = Z_ * self.std + self.mean      # Scale back to desired std and mean
-
+        X = Z_ * self.std + self.mean
         return X
-    
+
 
 class ExtractDescriptions:
     def __init__(self, data: np.ndarray) -> None:
