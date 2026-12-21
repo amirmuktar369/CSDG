@@ -28,9 +28,7 @@ CSDG reconstructs a dataset $\mathbf{x} = (x_1, ..., x_n)$ such that:
 
 The method is based on minimizing a deviation function using pairwise updates $(x_i, x_j)$ and $\delta$, where $i, j$ are indices and $i \ne j$.
 
-$$
-q(\mathbf{x}) = \sum_{k} w_kd_k(\mathbf{x}, \mathbf{T}_k)
-$$
+$q(\mathbf{x}) = \sum_{k} w_kd_k(\mathbf{x}, \mathbf{T}_k)$
 where each $d_k$ quantifies deviation from a target statistic $\mathbf{T}_k$, and $w_k \ge 0$ are weights.
 
 But the focus in the present work is on a specific instance of this formulation, where q is defined as a quadratic energy function:
