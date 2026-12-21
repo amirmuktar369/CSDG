@@ -50,7 +50,7 @@ class Nudger:
         # Current q value of the data.
         self.q: float = moments(self.X, degree=2)[0]
 
-    def greedy_nudge(self, subset_size: int = 100):
+    def greedy_nudge(self):
         """
         Perform one randomized-greedy pairwise nudging step.
 
@@ -64,10 +64,7 @@ class Nudger:
 
         """
 
-        k = min(subset_size, self.m)
-
-        if k < 2:
-            raise ValueError("At least two observations are required.")
+        k = round(min(2, 0.01 * self.m, 500))
 
         # Calculate current second-moment error
         error = self.q_target - self.q
@@ -183,7 +180,7 @@ class Nudger:
 
         while np.abs(self.q_target - self.q) > self.q_tol/2 and self.iteration < self.max_iter:
 
-            params = self.greedy_nudge(subset_size=50)
+            params = self.greedy_nudge()
             if params is None:
                 continue
 
